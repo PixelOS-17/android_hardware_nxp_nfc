@@ -11,7 +11,7 @@
  ** See the License for the specific language governing permissions and
  ** limitations under the License.
  **
- ** Copyright 2022-2024 NXP
+ ** Copyright 2022-2026 NXP
  **
  */
 #include "phNxpEventLogger.h"
@@ -39,18 +39,35 @@ PhNxpEventLogger& PhNxpEventLogger::GetInstance() {
 
 static void GetCurrentTimestamp(char* timestamp) {
   struct timespec tv;
-  clock_gettime(CLOCK_REALTIME, &tv);
+  if (clock_gettime(CLOCK_REALTIME, &tv) == -1) {
+    NXPLOG_NCIHAL_E("%s Fail get time; errno=0x%X", __func__, errno);
+  }
   time_t rawtime = tv.tv_sec;
   struct tm* timeinfo;
   char buffer[TIMESTAMP_BUFFER_SIZE];
 
   timeinfo = localtime(&rawtime);
+  if (timeinfo == nullptr) {
+    // fallback without human-readable time
+    int milliseconds = tv.tv_nsec / 1000000;
+    snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
+             "[00-00 00:00:00.%03d]:", milliseconds);
+    return;
+  }
+
   // Need to calculate milliseconds separately as timeinfo doesn't
   // have milliseconds field
   int milliseconds = tv.tv_nsec / 1000000;
 
-  strftime(buffer, sizeof(buffer), "%m-%d %H:%M:%S", timeinfo);
-  sprintf(timestamp, "[%s.%03d]:", buffer, milliseconds);
+  if (strftime(buffer, sizeof(buffer), "%m-%d %H:%M:%S", timeinfo) == 0) {
+    // strftime failed or buffer too small
+    snprintf(timestamp, TIMESTAMP_BUFFER_SIZE,
+             "[00-00 00:00:00.%03d]:", milliseconds);
+    return;
+  }
+
+  snprintf(timestamp, TIMESTAMP_BUFFER_SIZE, "[%s.%03d]:", buffer,
+           milliseconds);
 }
 
 void PhNxpEventLogger::Initialize() {
@@ -62,7 +79,7 @@ void PhNxpEventLogger::Initialize() {
     NXPLOG_NCIHAL_D("EventLogger: Log file %s couldn't be opened! %d",
                     kDPDEventFilePath, errno);
   } else {
-    mode_t permissions = 0744;  // rwxr--r--
+    const mode_t permissions = 0744;  // rwxr--r--
     if (chmod(kDPDEventFilePath, permissions) == -1) {
       NXPLOG_NCIHAL_D("EventLogger: chmod failed on %s errno: %d",
                       kDPDEventFilePath, errno);

@@ -1,5 +1,5 @@
 /*
- * Copyright 2010-2025 NXP
+ * Copyright 2010-2026 NXP
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,8 +29,6 @@
 
 #include "eSEClientExtns.h"
 #include "phNxpNciHal_IoctlOperations.h"
-
-using std::vector;
 
 /********************* Definitions and structures *****************************/
 #define MAX_RETRY_COUNT 5
@@ -245,7 +243,7 @@ typedef struct phNxpNciClock {
 
 typedef struct phNxpNciRfSetting {
   bool_t isGetRfSetting;
-  vector<uint8_t> p_rx_data;
+  std::vector<uint8_t> p_rx_data;
 } phNxpNciRfSetting_t;
 
 typedef struct phNxpNciMwEepromArea {
@@ -333,6 +331,7 @@ enum phNxpNci_EEPROM_request_type : uint8_t {
   EEPROM_POWER_TRACKER_ENABLE,
   EEPROM_VDDPA,
   EEPROM_INTERPOLATED_RSSI_8AM,
+  EEPROM_RF_Q_FULL_ERROR_NTF,
 };
 using phNxpNci_EEPROM_request_type_t = phNxpNci_EEPROM_request_type;
 typedef struct phNxpNci_EEPROM_info {
@@ -375,7 +374,6 @@ typedef struct phNxpNciProfile_Control {
 
 /* Internal messages to handle callbacks */
 #define NCI_HAL_OPEN_CPLT_MSG 0x411
-#define NCI_HAL_CLOSE_CPLT_MSG 0x412
 #define NCI_HAL_POST_INIT_CPLT_MSG 0x413
 #define NCI_HAL_PRE_DISCOVER_CPLT_MSG 0x414
 #define NCI_HAL_ERROR_MSG 0x415
